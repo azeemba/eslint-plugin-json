@@ -17,6 +17,7 @@ const ErrorCodes = {
     ColonExpected: 0x203,
     ValueExpected: 0x204,
     CommaOrCloseBacketExpected: 0x205,
+    CommaOrCloseBracketExpected: 0x205,
     CommaOrCloseBraceExpected: 0x206,
     TrailingComma: 0x207,
     DuplicateKey: 0x208,
