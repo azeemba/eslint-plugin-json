@@ -1,5 +1,6 @@
 const plugin = require('../src');
 const {assert} = require('chai');
+const {Linter} = require('eslint');
 const _ = require('lodash/fp');
 
 describe('plugin', function () {
@@ -35,6 +36,37 @@ describe('plugin', function () {
             assert.strictEqual(newText[0], '');
         });
     });
+    describe('ESLint message locations', function () {
+        const lint = (text) =>
+            new Linter({configType: 'flat'}).verify(text, plugin.configs.recommended, 'test.json');
+
+        it('should preserve the columns of an unquoted key and trailing comma', function () {
+            const errors = lint('{\n  test: {\n  \n  },\n}');
+
+            assert.lengthOf(errors, 2);
+            assert.include(errors[0], {
+                line: 2,
+                column: 3,
+                endLine: 2,
+                endColumn: 7,
+                source: 'test',
+            });
+            assert.include(errors[1], {line: 4, column: 4, endLine: 4, endColumn: 5, source: ','});
+        });
+
+        it('should extract a multiline comment starting in the first column', function () {
+            const errors = lint('/* one\r\nsecond */\r\n{}');
+
+            assert.lengthOf(errors, 1);
+            assert.include(errors[0], {
+                line: 1,
+                column: 1,
+                endLine: 2,
+                endColumn: 10,
+                source: '/* one\r\nsecond */',
+            });
+        });
+    });
     describe('postprocess', function () {
         const preprocess = plugin.processors['.json'].preprocess;
         const postprocess = plugin.processors['.json'].postprocess;
@@ -44,10 +76,10 @@ describe('plugin', function () {
             severity: _.getOr(1, 'severity'),
             message: _.get('message'),
             line: _.get('loc.start.line'),
-            column: _.get('loc.start.column'),
+            column: (err) => err.loc.start.column + 1,
             nodeType: _.getOr(null, 'nodeType'),
             endLine: _.get('loc.end.line'),
-            endColumn: _.get('loc.end.column'),
+            endColumn: (err) => err.loc.end.column + 1,
         };
         const convertContextErrorToMessageError = (err) =>
             _.mapValues((extractor) => extractor(err), messageErrorFieldFromContextError);
