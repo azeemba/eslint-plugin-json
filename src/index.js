@@ -167,15 +167,12 @@ const jsonProcessor = {
                     : specificError;
             }),
             _.mapValues((error) => {
+                // ESLint messages are one-based, but TextDocument ranges are zero-based.
                 const source = textDocument.getText({
-                    start: {line: error.line - 1, character: error.column},
-                    end: {line: error.endLine - 1, character: error.endColumn},
+                    start: {line: error.line - 1, character: error.column - 1},
+                    end: {line: error.endLine - 1, character: error.endColumn - 1},
                 });
-                return _.assign(error, {
-                    source,
-                    column: error.column + 1,
-                    endColumn: error.endColumn + 1,
-                });
+                return _.assign(error, {source});
             }),
             _.values
         )(messages);
